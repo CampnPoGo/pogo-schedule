@@ -69,6 +69,16 @@ button:disabled{opacity:.5;cursor:default}
 .tier{display:inline-block;font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:999px;margin-right:6px;vertical-align:2px}
 .t-1성,.t-3성{color:var(--fg);background:var(--soft)} .t-맥스배틀{color:#C2366B;background:#FBE5EE} .t-5성,.t-레이드데이{color:var(--legend);background:var(--legend-bg)} .t-메가,.t-슈퍼메가{color:var(--mega);background:var(--mega-bg)} .t-그림자{color:var(--shadow);background:var(--shadow-bg)} .t-기타{color:var(--muted);background:var(--soft)}
 .empty{color:var(--muted);text-align:center;padding:18px 8px}
+.now h2{display:flex;align-items:center;gap:8px}
+.now h2::before{content:"";width:8px;height:8px;border-radius:50%;background:#E5484D;box-shadow:0 0 0 4px rgba(229,72,77,.15)}
+.ngrp{display:grid;grid-template-columns:66px 1fr;gap:6px 8px;align-items:start;padding:10px 0;border-top:1px solid var(--line)}
+.ngrp:first-of-type{border-top:0;padding-top:2px}
+.ngrp .tier{margin:4px 0 0;justify-self:start;white-space:nowrap}
+.nb{display:flex;flex-wrap:wrap;gap:6px}
+.nb button{padding:5px 10px;font-size:13.5px;font-weight:700;border-radius:999px;display:inline-flex;align-items:center;gap:6px}
+.nb button .rc{font-size:11.5px;font-weight:700;color:#fff;background:var(--accent);border-radius:999px;padding:0 7px;line-height:18px}
+.nb button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.nleft{font-size:12px;color:var(--muted);grid-column:2;margin-top:-2px}
 .steps{display:flex;flex-direction:column;gap:12px;margin:0;padding:0;list-style:none;counter-reset:s}
 .steps>li{position:relative;padding-left:34px}
 .steps>li::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:1px;width:24px;height:24px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:13px;display:grid;place-items:center}
@@ -124,6 +134,11 @@ button:disabled{opacity:.5;cursor:default}
 
   <!-- 목록 -->
   <section id="listSec" class="stack">
+    <div class="card now" id="nowCard" hidden>
+      <h2>지금 레이드 중</h2>
+      <div class="muted" style="margin:-4px 0 8px">보스를 누르면 그 보스 방만 보여요. 방이 없으면 바로 방을 만들 수 있어요.</div>
+      <div id="nowList"></div>
+    </div>
     <div class="row" style="justify-content:space-between">
       <h2 style="font-family:var(--f-display);font-weight:400;font-size:24px;margin:0">열린 방</h2>
       <button class="pri" type="button" id="newBtn">+ 방 만들기</button>
@@ -218,7 +233,7 @@ button:disabled{opacity:.5;cursor:default}
     });
     $("nfBoss").innerHTML = html + '<optgroup label="기타"><option value="x">직접 입력</option></optgroup>';
     var d5 = bosses.findIndex(function(b){ return b.tier === "5성"; }); if (d5 >= 0) $("nfBoss").value = d5;
-    $("nfBoss").onchange();
+    $("nfBoss").onchange(); renderNow();
   }).catch(function(){ $("nfBoss").innerHTML = '<option value="x">기타 (직접 입력)</option>'; $("nfBoss").onchange(); });
   $("nfBoss").onchange = function(){ $("nfBossCustom").hidden = $("nfBoss").value !== "x"; };
   $("nfCap").innerHTML = [1,2,3,4,5,6,7,8,9,10].map(function(n){ return '<option'+(n===5?" selected":"")+'>'+n+'</option>'; }).join("");
@@ -239,14 +254,45 @@ button:disabled{opacity:.5;cursor:default}
   var bossLabel = function(s){ var p = String(s).split("|"); return p.length > 1 ? '<span class="tier '+tierCls(p[0])+'">'+esc(p[0])+'</span>'+esc(p[1]) : esc(s); };
   var bossText = function(s){ var p = String(s).split("|"); return p[p.length-1]; };
   var filter = ls("pogo-raid-filter") || "전체";
+  var lastRooms = [], bossPick = null;
+  function renderNow(){
+    var now = Date.now(), live = bosses.filter(function(b){ return Date.parse(b.s) <= now && Date.parse(b.e) > now; });
+    $("nowCard").hidden = !live.length; if (!live.length) return;
+    var cnt = {}; lastRooms.forEach(function(x){ var k = bossText(x.boss); cnt[k] = (cnt[k] || 0) + 1; });
+    var html = "";
+    ORDER.forEach(function(t){
+      var g = live.filter(function(b){ return b.tier === t; }); if (!g.length) return;
+      var endMin = Math.min.apply(null, g.map(function(b){ return Date.parse(b.e); }));
+      html += '<div class="ngrp"><span class="tier '+tierCls(t)+'">'+esc(t)+'</span><div class="nb">'+g.map(function(b){
+        return '<button type="button" data-b="'+bosses.indexOf(b)+'" aria-pressed="'+(bossPick === b.name)+'">'+esc(b.name)+(cnt[b.name] ? '<span class="rc">방 '+cnt[b.name]+'</span>' : '')+'</button>';
+      }).join("")+'</div><div class="nleft">'+endLabel(endMin)+'</div></div>';
+    });
+    $("nowList").innerHTML = html;
+    Array.prototype.forEach.call($("nowList").querySelectorAll("button"), function(btn){ btn.onclick = function(){
+      var b = bosses[+btn.dataset.b];
+      if (cnt[b.name]) { bossPick = bossPick === b.name ? null : b.name; loadRooms(); return; }
+      if (needProfile()) return;
+      $("nfBoss").value = btn.dataset.b; $("nfBoss").onchange();
+      $("newForm").hidden = false; $("newBtn").hidden = true; $("newForm").scrollIntoView({ behavior:"smooth", block:"center" });
+    }; });
+  }
+  function endLabel(t){
+    var d = new Date(t + 9 * 3600e3), m = Math.round((t - Date.now()) / 60000);
+    var hhmm = String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0");
+    var rest = m < 60 ? m + "분 남음" : m < 1440 ? Math.floor(m / 60) + "시간 남음" : Math.floor(m / 1440) + "일 남음";
+    return (d.getUTCMonth() + 1) + "/" + d.getUTCDate() + " " + hhmm + " 까지 · " + rest;
+  }
   function loadRooms(){
     return call("/rooms").then(function(r){
+      lastRooms = r.rooms;
+      if (bossPick && !r.rooms.some(function(x){ return bossText(x.boss) === bossPick; })) bossPick = null;
+      renderNow();
       var tiers = {}; r.rooms.forEach(function(x){ tiers[String(x.boss).split("|")[0]] = 1; });
       var chipT = ["전체"].concat(ORDER.concat(["기타"]).filter(function(t){ return tiers[t]; }));
       if (chipT.indexOf(filter) < 0) filter = "전체";
       $("chips").innerHTML = chipT.length > 2 ? chipT.map(function(t){ return '<button type="button" aria-pressed="'+(t===filter)+'" data-t="'+esc(t)+'">'+esc(t)+'</button>'; }).join("") : "";
       Array.prototype.forEach.call($("chips").querySelectorAll("button"), function(b){ b.onclick = function(){ filter = b.dataset.t; ls("pogo-raid-filter", filter); loadRooms(); }; });
-      var shown = r.rooms.filter(function(x){ return filter === "전체" || String(x.boss).split("|")[0] === filter; });
+      var shown = r.rooms.filter(function(x){ return bossPick ? bossText(x.boss) === bossPick : (filter === "전체" || String(x.boss).split("|")[0] === filter); });
       var html = shown.map(function(x){
         var full = x.n >= x.cap, st = x.status === "invited" ? "초대 진행 중" : full ? "자리 없음" : "참가 가능";
         return '<button class="room card" data-id="'+esc(x.id)+'"><span class="b">'+bossLabel(x.boss)+'</span><span class="cnt">'+x.n+'/'+x.cap+'</span>'+
