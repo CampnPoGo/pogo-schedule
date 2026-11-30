@@ -221,7 +221,7 @@ button:disabled{opacity:.5;cursor:default}
   // ── 보스 목록 ──
   var ORDER = ["1성","3성","5성","레이드 데이","메가","슈퍼 메가","그림자","맥스배틀"];
   var bosses = [];
-  fetch("bosses.json").then(function(r){ return r.json(); }).then(function(list){
+  fetch("bosses.json", { cache: "no-cache" }).then(function(r){ return r.json(); }).then(function(list){
     var now = Date.now();
     bosses = list.filter(function(b){ return Date.parse(b.s) <= now + 3600e3 && Date.parse(b.e) > now; });
     var seen = {}; bosses = bosses.filter(function(b){ return seen[b.name] ? false : (seen[b.name] = 1); });
