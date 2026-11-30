@@ -82,6 +82,8 @@ h2{font-family:var(--f-display);font-weight:400;font-size:24px;margin:0;text-wra
 .k-gbl{color:var(--gbl);background:var(--gbl-bg)}
 .k-raidhour{color:var(--legend);background:var(--legend-bg)}
 .leak{color:var(--leak);border:1px solid currentColor;background:transparent}
+.end-tag{color:var(--muted);background:var(--soft);border:1px solid var(--line)}
+.day:not(.past) .it.ended{opacity:.5}
 
 /* now strip */
 .now{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;display:grid;grid-template-columns:1fr 1fr;gap:18px}
@@ -447,8 +449,8 @@ document.getElementById("filters").addEventListener("click", e => {
 const match = k => filter === "all" || filter === k || (filter === "legend" && k === "raidhour");
 
 const itemHTML = e => `
-        <div class="it ${e.hl?"hl":""}">
-          <div class="it-top">${pill(e.k)}<span class="it-name">${itemName(e)}</span>${e.leak?`<span class="pill leak">유출: ${esc(e.leak)}</span>`:""}</div>
+        <div class="it ${e.hl?"hl":""} ${e.E < new Date() ? "ended" : ""}">
+          <div class="it-top">${pill(e.k)}<span class="it-name">${itemName(e)}</span>${e.E < new Date() ? `<span class="pill end-tag">종료</span>` : ""}${e.leak?`<span class="pill leak">유출: ${esc(e.leak)}</span>`:""}</div>
           <div class="it-time num">${e.point ? `${md(e.S)} ${hm(kst(e.S))}` : range(e.S,e.E)}</div>
           ${e.note?`<div class="it-note">${esc(e.note)}</div>`:""}
           ${e.list?`<ul>${e.list.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
