@@ -82,6 +82,7 @@ h2{font-family:var(--f-display);font-weight:400;font-size:24px;margin:0;text-wra
 .k-gbl{color:var(--gbl);background:var(--gbl-bg)}
 .k-raidhour{color:var(--legend);background:var(--legend-bg)}
 .leak{color:var(--leak);border:1px solid currentColor;background:transparent}
+.it-types{display:inline-flex;gap:4px}
 .end-tag{color:var(--muted);background:var(--soft);border:1px solid var(--line)}
 .day:not(.past) .it.ended{opacity:.5}
 
@@ -352,8 +353,8 @@ const SMALL_RAIDS = [
 ];
 const EVENTS = [
   { k:"event", info:"twilight-wishes", name:"황혼의 소원 이벤트", s:"2026-11-24T10:00", e:"2026-11-30T20:00" },
-  { k:"mega", info:"twilight-wishes", name:"황혼의 소원 메가 레이드 4종", s:"2026-11-24T10:00", e:"2026-11-30T20:00", note:"메가독침붕 · 메가헬가 · 메가깜까미 · 메가썬더볼트" },
-  { k:"mega", hl:true, info:"clefable-day", boss:"mega-clefable", name:"메가픽시 슈퍼 메가 레이드 데이", s:"2026-11-28T14:00", e:"2026-11-28T17:00" },
+  { k:"mega", info:"twilight-wishes", name:"황혼의 소원 메가 레이드 4종", s:"2026-11-24T10:00", e:"2026-11-30T20:00", note:"메가독침붕(벌레·독) · 메가헬가(악·불꽃) · 메가깜까미(악·고스트) · 메가썬더볼트(전기)" },
+  { k:"mega", hl:true, mt:["페어리","비행"], info:"clefable-day", boss:"mega-clefable", name:"메가픽시 슈퍼 메가 레이드 데이", s:"2026-11-28T14:00", e:"2026-11-28T17:00" },
   { k:"event", info:"tropical-paradise", boss:"mega-slowbro", name:"열대낙원 이벤트", s:"2026-12-01T10:00", e:"2026-12-07T20:00" },
   { k:"event", info:"go-pass-dec", name:"12월 GO패스", s:"2026-12-01T10:00", e:"2027-01-05T10:00" },
   { k:"gbl", name:"GO배틀리그 새 시즌 시작", s:"2026-12-01T10:00", e:"2026-12-01T10:01", point:true, note:"메가 에디션 컵으로 시작" },
@@ -447,19 +448,22 @@ document.getElementById("filters").addEventListener("click", e => {
   renderFilters(); renderAgenda();
 });
 const match = k => filter === "all" || filter === k || (filter === "legend" && k === "raidhour");
+// 메가진화 후 타입 (pokebattler 데이터로 확인)
+const MEGA_T = { "메가메타그로스":["강철","에스퍼"], "메가야도란":["물","에스퍼"], "메가팬텀":["고스트","독"], "메가무장조":["강철","비행"],
+  "메가얼음귀신":["얼음","고스트"], "메가대여르":["격투"], "메가픽시":["페어리","비행"] };
 // 레이드·메가 필터에서는 주간 로테이션 보스도 날짜별 일정에 보여줌 (전체 보기엔 위 "레이드 로테이션"이 있어서 생략)
 function agendaEvents(){
   const out = EVENTS.map(e => ({...e, S:T(e.s), E:T(e.e)}));
   if (filter === "legend" || filter === "mega") WEEKS.forEach(w => {
     if (filter === "legend") out.push({ k:"legend", name:w.legend + " 레이드", boss:w.lk, note:w.legendNote, S:T(w.s), E:T(w.e), rot:true });
-    else out.push({ k:"mega", name:w.mega + " 레이드", boss:w.mk, note:w.megaNote, S:T(w.ms||w.s), E:T(w.e), rot:true });
+    else out.push({ k:"mega", name:w.mega + " 레이드", mt:MEGA_T[w.mega], boss:w.mk, note:w.megaNote, S:T(w.ms||w.s), E:T(w.e), rot:true });
   });
   return out.filter(e => match(e.k));
 }
 
 const itemHTML = e => `
         <div class="it ${e.hl?"hl":""} ${e.E < new Date() ? "ended" : ""}">
-          <div class="it-top">${pill(e.k)}<span class="it-name">${itemName(e)}</span>${e.E < new Date() ? `<span class="pill end-tag">종료</span>` : ""}${e.leak?`<span class="pill leak">유출: ${esc(e.leak)}</span>`:""}</div>
+          <div class="it-top">${pill(e.k)}<span class="it-name">${itemName(e)}</span>${e.mt?`<span class="it-types">${e.mt.map(t=>tb(t)).join("")}</span>`:""}${e.E < new Date() ? `<span class="pill end-tag">종료</span>` : ""}${e.leak?`<span class="pill leak">유출: ${esc(e.leak)}</span>`:""}</div>
           <div class="it-time num">${e.point ? `${md(e.S)} ${hm(kst(e.S))}` : range(e.S,e.E)}</div>
           ${e.note?`<div class="it-note">${esc(e.note)}</div>`:""}
           ${e.list?`<ul>${e.list.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
