@@ -447,6 +447,15 @@ document.getElementById("filters").addEventListener("click", e => {
   renderFilters(); renderAgenda();
 });
 const match = k => filter === "all" || filter === k || (filter === "legend" && k === "raidhour");
+// 레이드·메가 필터에서는 주간 로테이션 보스도 날짜별 일정에 보여줌 (전체 보기엔 위 "레이드 로테이션"이 있어서 생략)
+function agendaEvents(){
+  const out = EVENTS.map(e => ({...e, S:T(e.s), E:T(e.e)}));
+  if (filter === "legend" || filter === "mega") WEEKS.forEach(w => {
+    if (filter === "legend") out.push({ k:"legend", name:w.legend + " 레이드", boss:w.lk, note:w.legendNote, S:T(w.s), E:T(w.e), rot:true });
+    else out.push({ k:"mega", name:w.mega + " 레이드", boss:w.mk, note:w.megaNote, S:T(w.ms||w.s), E:T(w.e), rot:true });
+  });
+  return out.filter(e => match(e.k));
+}
 
 const itemHTML = e => `
         <div class="it ${e.hl?"hl":""} ${e.E < new Date() ? "ended" : ""}">
@@ -474,7 +483,7 @@ function renderAgenda(){ view === "list" ? renderList() : renderCal(); }
 
 function renderList(){
   const now = new Date(), today = dayKey(now);
-  const evs = EVENTS.map(e => ({...e, S:T(e.s), E:T(e.e)})).filter(e => match(e.k)).sort((a,b) => a.S - b.S);
+  const evs = agendaEvents().sort((a,b) => a.S - b.S);
   const groups = new Map();
   evs.forEach(e => { const key = dayKey(e.S); if (!groups.has(key)) groups.set(key, []); groups.get(key).push(e); });
   if (!groups.size) { document.getElementById("agenda").innerHTML = `<div class="empty">이 종류의 일정이 아직 없어요</div>`; return; }
@@ -498,7 +507,7 @@ function monthBounds(){
 }
 function renderCal(){
   const now = new Date(), today = dayKey(now);
-  const evs = EVENTS.map(e => ({...e, S:T(e.s), E:T(e.e)})).filter(e => match(e.k));
+  const evs = agendaEvents();
   const onDay = (y,m,d) => { const a = dayStart(y,m,d), b = new Date(a.getTime() + 864e5);
     return evs.filter(e => e.S < b && (e.point ? e.S >= a : e.E > a)).sort((x,z) => x.S - z.S); };
   const [lo, hi] = monthBounds(), cur = calY*12 + calM - 1;
