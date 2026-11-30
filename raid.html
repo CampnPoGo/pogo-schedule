@@ -69,6 +69,10 @@ button:disabled{opacity:.5;cursor:default}
 .tier{display:inline-block;font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:999px;margin-right:6px;vertical-align:2px}
 .t-1성,.t-3성{color:var(--fg);background:var(--soft)} .t-맥스배틀{color:#C2366B;background:#FBE5EE} .t-5성,.t-레이드데이{color:var(--legend);background:var(--legend-bg)} .t-메가,.t-슈퍼메가{color:var(--mega);background:var(--mega-bg)} .t-그림자{color:var(--shadow);background:var(--shadow-bg)} .t-기타{color:var(--muted);background:var(--soft)}
 .empty{color:var(--muted);text-align:center;padding:18px 8px}
+#ntBtn{white-space:nowrap;flex:none}
+.bhead h2{font-size:26px;margin:8px 0 2px}
+.nb button .rc.z{background:var(--soft);color:var(--muted)}
+#ntBtn.on{background:var(--ok-bg);border-color:var(--ok-bg);color:var(--ok)}
 .now h2{display:flex;align-items:center;gap:8px}
 .now h2::before{content:"";width:8px;height:8px;border-radius:50%;background:#E5484D;box-shadow:0 0 0 4px rgba(229,72,77,.15)}
 .ngrp{display:grid;grid-template-columns:66px 1fr;gap:6px 8px;align-items:start;padding:10px 0;border-top:1px solid var(--line)}
@@ -129,18 +133,27 @@ button:disabled{opacity:.5;cursor:default}
     </form>
   </section>
 
+  <!-- 새 방 알림 -->
+  <section class="card notif" id="notifCard" hidden>
+    <div class="prof">
+      <div><b>🔔 새 방 알림</b><div class="muted" id="ntState">누가 레이드 방을 열면 알려 드려요</div></div>
+      <button type="button" id="ntBtn">켜기</button>
+    </div>
+  </section>
+
   <!-- 방 상세 -->
   <section class="card" id="roomCard" hidden></section>
 
   <!-- 목록 -->
   <section id="listSec" class="stack">
     <div class="card now" id="nowCard" hidden>
-      <h2>지금 레이드 중</h2>
-      <div class="muted" style="margin:-4px 0 8px">보스를 누르면 그 보스 방만 보여요. 방이 없으면 바로 방을 만들 수 있어요.</div>
+      <div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">지금 레이드 중</h2><span class="muted" id="nowTotal"></span></div>
+      <div class="muted" style="margin:0 0 8px">보스를 누르면 그 보스의 열린 방을 볼 수 있어요.</div>
       <div id="nowList"></div>
     </div>
-    <div class="row" style="justify-content:space-between">
-      <h2 style="font-family:var(--f-display);font-weight:400;font-size:24px;margin:0">열린 방</h2>
+    <div class="card bhead" id="bossHead" hidden></div>
+    <div class="row" style="justify-content:space-between" id="roomsHead">
+      <h2 style="font-family:var(--f-display);font-weight:400;font-size:24px;margin:0" id="roomsTitle">열린 방</h2>
       <button class="pri" type="button" id="newBtn">+ 방 만들기</button>
     </div>
     <form class="card stack" id="newForm" hidden>
@@ -155,7 +168,7 @@ button:disabled{opacity:.5;cursor:default}
       <div class="err" id="nfErr"></div>
       <div class="row end"><button type="button" id="nfCancel">취소</button><button class="pri" type="submit">방 열기</button></div>
     </form>
-    <div class="chips" id="chips" role="group" aria-label="등급별 보기"></div>
+    <div class="chips" id="chips" hidden></div>
     <div class="rooms" id="rooms"><div class="empty">불러오는 중…</div></div>
     <details class="card how">
       <summary><b>어떻게 쓰나요?</b></summary>
@@ -172,7 +185,7 @@ button:disabled{opacity:.5;cursor:default}
 
 <script>
 (function(){
-  var API = "https://pogo-api.campnpogo.workers.dev";
+  var API = "https://pogo-api.campnpogo.workers.dev", VAPID = "BNbR0a7E7Qmwo7yeqA785frOu0qLFpfpTao6BEPEVSEwmpWwYNTZpTVPST7vjlRxR7RiceEGHknR5iFkq-dZefk";
   var $ = function(id){ return document.getElementById(id); };
   var esc = function(s){ return String(s == null ? "" : s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); };
   function ls(k, v){ try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch(e){ return null; } }
@@ -233,13 +246,20 @@ button:disabled{opacity:.5;cursor:default}
     });
     $("nfBoss").innerHTML = html + '<optgroup label="기타"><option value="x">직접 입력</option></optgroup>';
     var d5 = bosses.findIndex(function(b){ return b.tier === "5성"; }); if (d5 >= 0) $("nfBoss").value = d5;
-    $("nfBoss").onchange(); renderNow();
+    $("nfBoss").onchange(); if (bossView) renderBoss(); else renderNow();
   }).catch(function(){ $("nfBoss").innerHTML = '<option value="x">기타 (직접 입력)</option>'; $("nfBoss").onchange(); });
   $("nfBoss").onchange = function(){ $("nfBossCustom").hidden = $("nfBoss").value !== "x"; };
   $("nfCap").innerHTML = [1,2,3,4,5,6,7,8,9,10].map(function(n){ return '<option'+(n===5?" selected":"")+'>'+n+'</option>'; }).join("");
 
   // ── 방 만들기 ──
-  $("newBtn").onclick = function(){ if (needProfile()) return; $("newForm").hidden = false; $("newBtn").hidden = true; };
+  function openForm(name){
+    if (needProfile()) return;
+    var i = -1; bosses.forEach(function(b, k){ if (i < 0 && b.name === name) i = k; });
+    if (i >= 0) $("nfBoss").value = i; else if (name) { $("nfBoss").value = "x"; $("nfBossCustom").value = name; }
+    $("nfBoss").onchange();
+    $("newForm").hidden = false; $("newBtn").hidden = true; $("newForm").scrollIntoView({ behavior:"smooth", block:"center" });
+  }
+  $("newBtn").onclick = function(){ openForm(bossView); };
   $("nfCancel").onclick = function(){ $("newForm").hidden = true; $("newBtn").hidden = false; };
   $("newForm").onsubmit = function(e){
     e.preventDefault(); $("nfErr").textContent = "";
@@ -254,27 +274,44 @@ button:disabled{opacity:.5;cursor:default}
   var bossLabel = function(s){ var p = String(s).split("|"); return p.length > 1 ? '<span class="tier '+tierCls(p[0])+'">'+esc(p[0])+'</span>'+esc(p[1]) : esc(s); };
   var bossText = function(s){ var p = String(s).split("|"); return p[p.length-1]; };
   var filter = ls("pogo-raid-filter") || "전체";
-  var lastRooms = [], bossPick = null;
+  var lastRooms = [], bossView = null;   // bossView: 보스 페이지(#b=이름)일 때 그 보스 이름
+  function liveBosses(){ var now = Date.now(); return bosses.filter(function(b){ return Date.parse(b.s) <= now && Date.parse(b.e) > now; }); }
+  function roomCount(){ var c = {}; lastRooms.forEach(function(x){ var k = bossText(x.boss); c[k] = (c[k] || 0) + 1; }); return c; }
   function renderNow(){
-    var now = Date.now(), live = bosses.filter(function(b){ return Date.parse(b.s) <= now && Date.parse(b.e) > now; });
-    $("nowCard").hidden = !live.length; if (!live.length) return;
-    var cnt = {}; lastRooms.forEach(function(x){ var k = bossText(x.boss); cnt[k] = (cnt[k] || 0) + 1; });
+    var live = liveBosses(), cnt = roomCount(), names = {};
+    live.forEach(function(b){ names[b.name] = 1; });
+    // 목록에 없는 보스(직접 입력·끝난 보스)로 열린 방은 "기타"로
+    var extra = {}; lastRooms.forEach(function(x){ var n = bossText(x.boss); if (!names[n]) extra[n] = String(x.boss).split("|")[0]; });
+    $("nowCard").hidden = !live.length && !Object.keys(extra).length;
+    $("nowTotal").textContent = lastRooms.length ? "열린 방 " + lastRooms.length + "개" : "";
+    var chip = function(name){ return '<button type="button" data-n="'+esc(name)+'">'+esc(name)+(cnt[name] ? '<span class="rc">방 '+cnt[name]+'</span>' : '')+'</button>'; };
     var html = "";
     ORDER.forEach(function(t){
       var g = live.filter(function(b){ return b.tier === t; }); if (!g.length) return;
       var endMin = Math.min.apply(null, g.map(function(b){ return Date.parse(b.e); }));
-      html += '<div class="ngrp"><span class="tier '+tierCls(t)+'">'+esc(t)+'</span><div class="nb">'+g.map(function(b){
-        return '<button type="button" data-b="'+bosses.indexOf(b)+'" aria-pressed="'+(bossPick === b.name)+'">'+esc(b.name)+(cnt[b.name] ? '<span class="rc">방 '+cnt[b.name]+'</span>' : '')+'</button>';
-      }).join("")+'</div><div class="nleft">'+endLabel(endMin)+'</div></div>';
+      html += '<div class="ngrp"><span class="tier '+tierCls(t)+'">'+esc(t)+'</span><div class="nb">'+g.map(function(b){ return chip(b.name); }).join("")+'</div><div class="nleft">'+endLabel(endMin)+'</div></div>';
     });
+    var ex = Object.keys(extra);
+    if (ex.length) html += '<div class="ngrp"><span class="tier t-기타">기타</span><div class="nb">'+ex.map(chip).join("")+'</div></div>';
     $("nowList").innerHTML = html;
-    Array.prototype.forEach.call($("nowList").querySelectorAll("button"), function(btn){ btn.onclick = function(){
-      var b = bosses[+btn.dataset.b];
-      if (cnt[b.name]) { bossPick = bossPick === b.name ? null : b.name; loadRooms(); return; }
-      if (needProfile()) return;
-      $("nfBoss").value = btn.dataset.b; $("nfBoss").onchange();
-      $("newForm").hidden = false; $("newBtn").hidden = true; $("newForm").scrollIntoView({ behavior:"smooth", block:"center" });
-    }; });
+    Array.prototype.forEach.call($("nowList").querySelectorAll("button"), function(btn){ btn.onclick = function(){ location.hash = "b=" + encodeURIComponent(btn.dataset.n); }; });
+  }
+  function renderBoss(){
+    var name = bossView, b = bosses.filter(function(x){ return x.name === name; })[0];
+    var r0 = lastRooms.filter(function(x){ return bossText(x.boss) === name; })[0];
+    var tier = b ? b.tier : r0 ? String(r0.boss).split("|")[0] : "";
+    $("bossHead").innerHTML = '<a class="back" href="#">← 지금 레이드 중</a>'+
+      '<h2>'+(tier ? '<span class="tier '+tierCls(tier)+'">'+esc(tier)+'</span>' : '')+esc(name)+'</h2>'+
+      (b ? '<div class="muted">'+endLabel(Date.parse(b.e))+'</div>' : '');
+    var shown = lastRooms.filter(function(x){ return bossText(x.boss) === name; });
+    $("roomsTitle").textContent = "열린 방 " + shown.length;
+    $("newBtn").textContent = "+ 이 보스로 방 만들기";
+    $("rooms").innerHTML = shown.map(function(x){
+      var full = x.n >= x.cap, st = x.status === "invited" ? "초대 진행 중" : full ? "자리 없음" : "참가 가능";
+      return '<button class="room card" data-id="'+esc(x.id)+'"><span class="b">호스트 '+esc(x.host_name)+'</span><span class="cnt">'+x.n+'/'+x.cap+'</span>'+
+        '<span class="meta">'+left(x.ends)+' · '+st+(x.note ? ' · '+esc(x.note) : '')+'</span></button>';
+    }).join("") || '<div class="empty card">아직 열린 방이 없어요.<br>레이드 중이라면 위의 <b>"+ 이 보스로 방 만들기"</b>로 방을 열어 보세요!</div>';
+    Array.prototype.forEach.call($("rooms").querySelectorAll(".room"), function(el){ el.onclick = function(){ location.hash = el.dataset.id; }; });
   }
   function endLabel(t){
     var d = new Date(t + 9 * 3600e3), m = Math.round((t - Date.now()) / 60000);
@@ -285,21 +322,7 @@ button:disabled{opacity:.5;cursor:default}
   function loadRooms(){
     return call("/rooms").then(function(r){
       lastRooms = r.rooms;
-      if (bossPick && !r.rooms.some(function(x){ return bossText(x.boss) === bossPick; })) bossPick = null;
-      renderNow();
-      var tiers = {}; r.rooms.forEach(function(x){ tiers[String(x.boss).split("|")[0]] = 1; });
-      var chipT = ["전체"].concat(ORDER.concat(["기타"]).filter(function(t){ return tiers[t]; }));
-      if (chipT.indexOf(filter) < 0) filter = "전체";
-      $("chips").innerHTML = chipT.length > 2 ? chipT.map(function(t){ return '<button type="button" aria-pressed="'+(t===filter)+'" data-t="'+esc(t)+'">'+esc(t)+'</button>'; }).join("") : "";
-      Array.prototype.forEach.call($("chips").querySelectorAll("button"), function(b){ b.onclick = function(){ filter = b.dataset.t; ls("pogo-raid-filter", filter); loadRooms(); }; });
-      var shown = r.rooms.filter(function(x){ return bossPick ? bossText(x.boss) === bossPick : (filter === "전체" || String(x.boss).split("|")[0] === filter); });
-      var html = shown.map(function(x){
-        var full = x.n >= x.cap, st = x.status === "invited" ? "초대 진행 중" : full ? "자리 없음" : "참가 가능";
-        return '<button class="room card" data-id="'+esc(x.id)+'"><span class="b">'+bossLabel(x.boss)+'</span><span class="cnt">'+x.n+'/'+x.cap+'</span>'+
-          '<span class="meta">호스트 '+esc(x.host_name)+' · '+left(x.ends)+' · '+st+(x.note ? ' · '+esc(x.note) : '')+'</span></button>';
-      }).join("");
-      $("rooms").innerHTML = html || '<div class="empty card">지금 열린 방이 없어요. 레이드 중이라면 방을 열어 보세요!</div>';
-      Array.prototype.forEach.call($("rooms").querySelectorAll(".room"), function(b){ b.onclick = function(){ location.hash = b.dataset.id; }; });
+      if (bossView) renderBoss(); else renderNow();
     }).catch(function(e){ $("rooms").innerHTML = '<div class="empty card">목록을 불러오지 못했어요 ('+esc(e.message)+')</div>'; });
   }
 
@@ -307,7 +330,7 @@ button:disabled{opacity:.5;cursor:default}
   var roomId = null, room = null;
   function renderRoom(){
     var r = room, c = $("roomCard"); if (!r) return;
-    var head = '<div class="row" style="justify-content:space-between"><a class="back" href="#" id="rcBack">← 목록</a><span class="muted">'+left(r.ends)+'</span></div>'+
+    var head = '<div class="row" style="justify-content:space-between"><a class="back" href="#b='+encodeURIComponent(bossText(r.boss))+'" id="rcBack">← '+esc(bossText(r.boss))+' 방 목록</a><span class="muted">'+left(r.ends)+'</span></div>'+
       '<h2 style="margin:6px 0 2px">'+bossLabel(r.boss)+'</h2><div class="muted">호스트 <b>'+esc(r.host.name)+'</b> · '+r.members.length+'/'+r.cap+'명'+(r.note ? ' · '+esc(r.note) : '')+'</div>';
     var body = "";
     var names = r.members.map(function(m){ return m.name; });
@@ -340,7 +363,7 @@ button:disabled{opacity:.5;cursor:default}
     }
     c.innerHTML = head + body + '<div class="err" id="rcErr"></div>'; c.hidden = false;
     var on = function(id, fn){ var el = $(id); if (el) el.onclick = fn; };
-    on("rcBack", function(e){ e.preventDefault(); location.hash = ""; });
+    on("rcBack", function(e){ e.preventDefault(); location.hash = "b=" + encodeURIComponent(bossText(r.boss)); });
     on("rcCopyAll", function(){ copy(names.join(","), "ID " + names.length + "명 복사"); });
     on("rcHostCode", function(){ copy(r.host.code, "친구코드 복사"); });
     on("rcJoin", function(){ if (needProfile()) return; act("join"); });
@@ -359,10 +382,58 @@ button:disabled{opacity:.5;cursor:default}
     return call("/rooms/" + roomId).then(function(r){ room = r; renderRoom(); })
       .catch(function(e){ $("roomCard").innerHTML = '<a class="back" href="#">← 목록</a><div class="empty">'+esc(e.message)+'</div>'; $("roomCard").hidden = false; });
   }
+  // ── 새 방 알림 (Web Push) ──
+  var isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  var standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  var pushOK = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  var topics = [];
+  try { topics = JSON.parse(ls("pogo-push-topics") || "[]") || []; } catch(e){ topics = []; }
+  function b64(s){ s = s.replace(/-/g, "+").replace(/_/g, "/"); var r = atob(s + "===".slice((s.length + 3) % 4)), a = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a; }
+  function saveTopics(t){ topics = t; ls("pogo-push-topics", JSON.stringify(t)); if (window.caches) caches.open("pogo-push-state").then(function(c){ return c.put("topics", new Response(JSON.stringify(t))); }).catch(function(){}); }
+  function showNotif(){
+    $("notifCard").hidden = !(me.name && me.code);
+    var on = topics.indexOf("newroom") >= 0 && pushOK && Notification.permission === "granted", btn = $("ntBtn");
+    btn.textContent = on ? "켜짐 ✓" : "켜기"; btn.className = on ? "on" : ""; btn.hidden = false;
+    if (on) $("ntState").textContent = "누가 방을 열면 이 기기로 알림이 와요 · 끄려면 다시 누르기";
+    else if (isIOS && !standalone) { $("ntState").textContent = "아이폰은 사파리 공유 → 홈 화면에 추가한 앱에서만 알림을 받을 수 있어요"; btn.hidden = true; }
+    else if (!pushOK) { $("ntState").textContent = "이 브라우저는 알림을 지원하지 않아요 (크롬·사파리 앱에서 열어 주세요)"; btn.hidden = true; }
+    else if (Notification.permission === "denied") $("ntState").textContent = "알림이 차단돼 있어요. 브라우저 설정에서 이 사이트 알림을 허용해 주세요";
+    else $("ntState").textContent = "누가 레이드 방을 열면 알려 드려요";
+  }
+  $("ntBtn").onclick = function(){
+    var btn = $("ntBtn"), on = btn.classList.contains("on"); btn.disabled = true;
+    var done = function(){ btn.disabled = false; showNotif(); };
+    if (on) {
+      var rest = topics.filter(function(t){ return t !== "newroom"; });
+      navigator.serviceWorker.ready.then(function(r){ return r.pushManager.getSubscription(); }).then(function(s){
+        if (!s) return;
+        if (rest.length) return call("/subscribe", { method:"POST", body:{ endpoint:s.endpoint, topics:rest } });
+        return call("/unsubscribe", { method:"POST" }).then(function(){ return s.unsubscribe(); });
+      }).then(function(){ saveTopics(rest); toast("새 방 알림을 껐어요"); }).catch(function(e){ toast("끄지 못했어요: " + e.message); }).then(done);
+      return;
+    }
+    Notification.requestPermission().then(function(p){
+      if (p !== "granted") throw new Error("알림 권한이 필요해요");
+      return navigator.serviceWorker.register("sw.js").then(function(){ return navigator.serviceWorker.ready; });
+    }).then(function(r){
+      return r.pushManager.getSubscription().then(function(s){ return s || r.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey:b64(VAPID) }); });
+    }).then(function(s){
+      var t = topics.filter(function(x){ return x !== "newroom"; }).concat(["newroom"]);
+      return call("/subscribe", { method:"POST", body:{ endpoint:s.endpoint, topics:t } }).then(function(r){ saveTopics(r.topics || t); });
+    }).then(function(){ toast("새 방 알림을 켰어요"); }).catch(function(e){ toast(e.message || "알림을 켜지 못했어요"); }).then(done);
+  };
+
   function route(){
-    roomId = (location.hash || "").slice(1) || null;
+    var h = decodeURIComponent((location.hash || "").slice(1));
+    bossView = /^b=/.test(h) ? h.slice(2) : null;
+    roomId = h && !bossView ? h : null;
+    showNotif(); if (bossView || roomId) $("notifCard").hidden = true;   // 알림 설정은 첫 화면에서만
     if (!(me.name && me.code)) { $("listSec").hidden = true; $("roomCard").hidden = true; showProfile(true); return; }   // 프로필 저장 전엔 방 목록·방 상세 잠금
     $("listSec").hidden = !!roomId; $("roomCard").hidden = !roomId;
+    $("nowCard").hidden = !!bossView || $("nowCard").hidden; $("bossHead").hidden = !bossView;
+    $("roomsHead").hidden = $("rooms").hidden = !bossView;   // 처음 화면은 "지금 레이드 중"만, 열린 방은 보스 페이지에서
+    $("newForm").hidden = true; $("newBtn").hidden = false; $("newBtn").textContent = "+ 방 만들기";
+    if (!bossView) $("rooms").innerHTML = "";
     if (roomId) { $("roomCard").innerHTML = '<div class="empty">불러오는 중…</div>'; loadRoom(); } else { room = null; loadRooms(); }
     scrollTo(0, 0);
   }

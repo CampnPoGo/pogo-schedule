@@ -1,5 +1,5 @@
 // 포고 일정표 서비스워커 — 페이지는 네트워크 우선(브라우저 HTTP 캐시도 건너뛰고 서버에 확인 → 배포 직후에도 최신), 이미지는 캐시 우선. 오프라인이면 마지막 저장본.
-const VERSION = "20261130144048";
+const VERSION = "20261130144732";
 const CACHE = "pogo-" + VERSION;
 const CORE = ["./", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
@@ -32,11 +32,15 @@ async function shownIds() { const c = await caches.open("pogo-push-state"); cons
 async function saveShown(ids) { const c = await caches.open("pogo-push-state"); await c.put("shown", new Response(JSON.stringify(ids.slice(-50)))); }
 self.addEventListener("push", e => {
   e.waitUntil((async () => {
-    let items = [];
+    let items = [], inbox = [];
     try { items = (await (await fetch(PUSH_API + "/recent", { cache: "no-store" })).json()).items || []; } catch (_) {}
+    try {   // 레이드 방 알림(새 방·참가 신청·초대): 기기 인증으로 내 inbox를 가져옴
+      const d = await (await (await caches.open("pogo-push-state")).match("device")).json();
+      inbox = (await (await fetch(PUSH_API + "/inbox", { cache: "no-store", headers: { "x-dev": d.dev, "x-secret": d.secret } })).json()).items || [];
+    } catch (_) {}
     const shown = await shownIds();
     let topics = null; try { const r = await (await caches.open("pogo-push-state")).match("topics"); if (r) topics = await r.json(); } catch (_) {}
-    const fresh = items.filter(i => !shown.includes(i.id) && (!topics || topics.includes(i.topic)));
+    const fresh = items.filter(i => !shown.includes(i.id) && (!topics || topics.includes(i.topic))).concat(inbox);
     if (!fresh.length) {   // 내용을 못 가져와도 알림은 꼭 하나 띄워야 함(브라우저 정책)
       return self.registration.showNotification("포고 일정표", { body: "새 일정 알림이 있어요", icon: "icon-192.png", badge: "icon-192.png", tag: "pogo-generic", data: { url: "./" } });
     }
