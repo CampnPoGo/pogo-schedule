@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>원격 레이드 같이하기</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#F7F5F0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#191713" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="포고 일정표">
+<meta name="description" content="포켓몬고 원격 레이드 호스트·참가자 연결 (무료)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+:root{
+  --bg:#F7F5F0; --card:#FFFFFF; --fg:#2B2620; --muted:#8A8272; --line:#ECE7DC; --soft:#F2EEE5;
+  --accent:#B8935A; --accent-soft:#F5EBDA; --ok:#2F8A4E; --ok-bg:#E3F3E7; --warn:#C0502E;
+  --legend:#5A6478; --legend-bg:#ECEEF3; --mega:#1F8A7E; --mega-bg:#E1F2EF; --shadow:#7A4FA8; --shadow-bg:#EFE7F7;
+  --f-display:"Do Hyeon","Noto Sans KR",system-ui,sans-serif;
+  --f-body:"Noto Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo",sans-serif;
+  --f-num:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#191713; --card:#23201B; --fg:#EDE7DA; --muted:#A39A88; --line:#37322A; --soft:#2C2822;
+  --accent:#D6B27C; --accent-soft:#3A3122; --ok:#8FD08A; --ok-bg:#22341F; --warn:#F08A68;
+  --legend:#B5BDCF; --legend-bg:#2B2F38; --mega:#6FD1C4; --mega-bg:#1E3532; --shadow:#C9A6EE; --shadow-bg:#33283F; color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#191713; --card:#23201B; --fg:#EDE7DA; --muted:#A39A88; --line:#37322A; --soft:#2C2822;
+  --accent:#D6B27C; --accent-soft:#3A3122; --ok:#8FD08A; --ok-bg:#22341F; --warn:#F08A68;
+  --legend:#B5BDCF; --legend-bg:#2B2F38; --mega:#6FD1C4; --mega-bg:#1E3532; --shadow:#C9A6EE; --shadow-bg:#33283F; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.55;
+  padding:24px max(16px,env(safe-area-inset-right,0px)) 64px max(16px,env(safe-area-inset-left,0px))}
+.wrap{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+a{color:inherit}
+.back{font-size:14px;color:var(--muted);text-decoration:none}
+h1{font-family:var(--f-display);font-weight:400;font-size:36px;line-height:1.1;margin:4px 0 6px}
+.sub{color:var(--muted);margin:0;font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.card h2{font-family:var(--f-display);font-weight:400;font-size:22px;margin:0 0 10px}
+.muted{color:var(--muted);font-size:13.5px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13.5px;color:var(--muted);font-weight:500}
+input,select{font:inherit;font-size:16px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%;min-width:0}
+input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:420px){.grid2{grid-template-columns:1fr}}
+.stack{display:flex;flex-direction:column;gap:10px}
+button{font:inherit;font-weight:700;font-size:15px;border-radius:12px;padding:11px 14px;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--fg)}
+button.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+button.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+button.big{width:100%;padding:14px;font-size:16px}
+button:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row.end{justify-content:flex-end}
+.err{color:var(--warn);font-size:13.5px;min-height:1em}
+.prof{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.prof b{font-size:17px}
+.code{font-family:var(--f-num);letter-spacing:.04em}
+.rooms{display:flex;flex-direction:column;gap:10px}
+.room{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;text-align:left;width:100%;padding:14px;border-radius:14px;font-weight:500}
+.room .b{font-size:17px;font-weight:700}
+.room .meta{color:var(--muted);font-size:13px}
+.room .cnt{grid-row:1/3;grid-column:2;font-family:var(--f-num);font-size:18px;text-align:right}
+.tier{display:inline-block;font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:999px;margin-right:6px;vertical-align:2px}
+.t-1성,.t-3성{color:var(--fg);background:var(--soft)} .t-맥스배틀{color:#C2366B;background:#FBE5EE} .t-5성,.t-레이드데이{color:var(--legend);background:var(--legend-bg)} .t-메가,.t-슈퍼메가{color:var(--mega);background:var(--mega-bg)} .t-그림자{color:var(--shadow);background:var(--shadow-bg)} .t-기타{color:var(--muted);background:var(--soft)}
+.empty{color:var(--muted);text-align:center;padding:18px 8px}
+.steps{display:flex;flex-direction:column;gap:12px;margin:0;padding:0;list-style:none;counter-reset:s}
+.steps>li{position:relative;padding-left:34px}
+.steps>li::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:1px;width:24px;height:24px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:13px;display:grid;place-items:center}
+.steps>li.done::before{content:"✓";background:var(--ok-bg);color:var(--ok)}
+.members{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.mem{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 12px;border:1px solid var(--line);border-radius:12px}
+.mem .n{font-weight:700;overflow-wrap:anywhere}
+.mem .s{font-size:12.5px;color:var(--muted)}
+.mem .s.ok{color:var(--ok);font-weight:700}
+.mem button{padding:6px 10px;font-size:13px;white-space:nowrap;flex:none}
+.banner{border-radius:14px;padding:14px;font-weight:700;text-align:center}
+.banner.ok{background:var(--ok-bg);color:var(--ok)}
+.banner.wait{background:var(--accent-soft);color:var(--accent)}
+.copybox{display:flex;gap:8px;align-items:center;background:var(--soft);border-radius:12px;padding:10px 12px}
+.copybox .v{flex:1;min-width:0;font-family:var(--f-num);overflow-wrap:anywhere}
+.toast{position:fixed;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));margin:0 auto;max-width:360px;background:var(--fg);color:var(--bg);text-align:center;padding:10px 14px;border-radius:12px;font-weight:700;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none;z-index:60}
+.toast.on{opacity:1;transform:none}
+[hidden]{display:none!important}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{padding:6px 12px;font-size:13.5px;border-radius:999px;font-weight:700}
+.chips button[aria-pressed=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.how{font-size:14px} .how li{margin:4px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <a class="back" href="./">← 포고 일정표</a>
+    <h1>원격 레이드 같이하기</h1>
+    <p class="sub">호스트와 참가자를 연결해요. 초대는 호스트가 게임에서 직접 해요 · 무료</p>
+  </div>
+
+  <!-- 프로필 -->
+  <section class="card" id="profCard">
+    <div id="profView" class="prof" hidden>
+      <div><div class="muted">내 닉네임 · 친구코드</div><b id="pvName"></b> · <span class="code" id="pvCode"></span></div>
+      <button type="button" id="profEdit">수정</button>
+    </div>
+    <form id="profForm" class="stack" hidden>
+      <h2>내 트레이너 정보</h2>
+      <div class="muted">레이드 방은 <b>게임 닉네임</b>과 <b>친구코드</b>를 저장해야 들어갈 수 있어요. 이 기기에만 저장되고, 같은 방 사람에게만 보여요.</div>
+      <div class="grid2">
+        <label class="f">게임 닉네임 (트레이너 이름)<input id="pfName" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="15" placeholder="예: CampnPoGo"></label>
+        <label class="f">친구코드 (12자리)<input id="pfCode" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="1234 5678 9012"></label>
+      </div>
+      <div class="err" id="pfErr"></div>
+      <button class="pri" type="submit">저장</button>
+    </form>
+  </section>
+
+  <!-- 방 상세 -->
+  <section class="card" id="roomCard" hidden></section>
+
+  <!-- 목록 -->
+  <section id="listSec" class="stack">
+    <div class="row" style="justify-content:space-between">
+      <h2 style="font-family:var(--f-display);font-weight:400;font-size:24px;margin:0">열린 방</h2>
+      <button class="pri" type="button" id="newBtn">+ 방 만들기</button>
+    </div>
+    <form class="card stack" id="newForm" hidden>
+      <h2>방 만들기 (호스트)</h2>
+      <label class="f">보스<select id="nfBoss"></select></label>
+      <input id="nfBossCustom" placeholder="보스 이름 직접 입력" maxlength="30" hidden>
+      <div class="grid2">
+        <label class="f">레이드 남은 시간 (분)<input id="nfMin" type="number" inputmode="numeric" min="3" max="45" value="30"></label>
+        <label class="f">받을 인원<select id="nfCap"></select></label>
+      </div>
+      <label class="f">메모 (선택)<input id="nfNote" maxlength="60" placeholder="예: 날씨부스트, 10분 뒤 시작"></label>
+      <div class="err" id="nfErr"></div>
+      <div class="row end"><button type="button" id="nfCancel">취소</button><button class="pri" type="submit">방 열기</button></div>
+    </form>
+    <div class="chips" id="chips" role="group" aria-label="등급별 보기"></div>
+    <div class="rooms" id="rooms"><div class="empty">불러오는 중…</div></div>
+    <details class="card how">
+      <summary><b>어떻게 쓰나요?</b></summary>
+      <ol>
+        <li><b>참가자</b>: 방에 들어가서 호스트 친구코드를 복사해 게임에서 친구 신청 → "신청 보냈어요" 체크 (이미 친구면 바로 체크)</li>
+        <li><b>호스트</b>: 친구 신청을 수락하고, <b>"ID 모두 복사"</b>를 눌러 게임 레이드 로비의 <b>프렌드 초대</b> 검색창에 붙여넣기. 쉼표로 여러 명이 한 번에 떠요</li>
+        <li>다 뜬 사람을 선택해 초대 → 앱에서 <b>"초대 보냈어요"</b></li>
+        <li>레이드가 끝나면 방은 자동으로 사라져요. 친구 정리는 각자 게임에서 해요</li>
+      </ol>
+    </details>
+  </section>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+  var API = "https://pogo-api.campnpogo.workers.dev";
+  var $ = function(id){ return document.getElementById(id); };
+  var esc = function(s){ return String(s == null ? "" : s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); };
+  function ls(k, v){ try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch(e){ return null; } }
+  function rnd(n){ var a = new Uint8Array(n); crypto.getRandomValues(a); return Array.prototype.map.call(a, function(x){ return ("0"+x.toString(16)).slice(-2); }).join(""); }
+  var DEV = ls("pogo-dev") || (function(){ var d = rnd(12); ls("pogo-dev", d); return d; })();
+  var SEC = ls("pogo-secret") || (function(){ var d = rnd(24); ls("pogo-secret", d); return d; })();
+  if (window.caches) caches.open("pogo-push-state").then(function(c){ return c.put("device", new Response(JSON.stringify({ dev:DEV, secret:SEC }))); }).catch(function(){});
+
+  function call(path, opt){
+    opt = opt || {};
+    return fetch(API + path, { method: opt.method || "GET", headers: { "content-type":"application/json", "x-dev":DEV, "x-secret":SEC },
+      body: opt.body ? JSON.stringify(opt.body) : undefined }).then(function(r){
+      return r.json().catch(function(){ return {}; }).then(function(j){ if (!r.ok) throw new Error(j.error || "서버 오류"); return j; });
+    });
+  }
+  var toastT; function toast(t){ var el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(function(){ el.classList.remove("on"); }, 1800); }
+  function copy(text, label){
+    var done = function(){ toast((label || "복사") + " 완료"); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
+    function fallback(){ var t = document.createElement("textarea"); t.value = text; t.style.position = "fixed"; t.style.opacity = "0"; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); done(); } catch(e){ toast("복사 실패: 길게 눌러 복사해 주세요"); } t.remove(); }
+  }
+  var fmtCode = function(c){ return c ? c.replace(/(\d{4})(\d{4})(\d{4})/, "$1 $2 $3") : ""; };
+  var left = function(ms){ var m = Math.max(0, Math.ceil((ms - Date.now())/60000)); return m + "분 남음"; };
+  var tierCls = function(t){ return "t-" + String(t || "기타").replace(/\s/g, ""); };
+
+  // ── 프로필 ──
+  var me = { name: ls("pogo-name") || "", code: ls("pogo-code") || "" };
+  function showProfile(edit){
+    var has = me.name && me.code;
+    $("profView").hidden = !has || edit; $("profForm").hidden = has && !edit;
+    $("pvName").textContent = me.name; $("pvCode").textContent = fmtCode(me.code);
+    $("pfName").value = me.name; $("pfCode").value = fmtCode(me.code);
+  }
+  $("profEdit").onclick = function(){ showProfile(true); };
+  $("profForm").onsubmit = function(e){
+    e.preventDefault(); $("pfErr").textContent = "";
+    var name = $("pfName").value.trim(), code = $("pfCode").value.replace(/\D/g, "");
+    if (!/^[A-Za-z0-9]{3,15}$/.test(name)) { $("pfErr").textContent = "닉네임은 게임에 보이는 그대로 영문·숫자 3~15자예요."; return; }
+    if (code.length !== 12) { $("pfErr").textContent = "친구코드는 숫자 12자리예요."; return; }
+    call("/me", { method:"POST", body:{ name:name, code:code } }).then(function(r){
+      me = r; ls("pogo-name", r.name); ls("pogo-code", r.code); showProfile(false); toast("저장했어요"); route();
+    }).catch(function(err){ $("pfErr").textContent = err.message; });
+  };
+  function needProfile(){ if (me.name && me.code) return false; showProfile(true); $("profCard").scrollIntoView({ behavior:"smooth" }); toast("닉네임과 친구코드를 먼저 저장해 주세요"); return true; }
+
+  // ── 보스 목록 ──
+  var ORDER = ["1성","3성","5성","레이드 데이","메가","슈퍼 메가","그림자","맥스배틀"];
+  var bosses = [];
+  fetch("bosses.json").then(function(r){ return r.json(); }).then(function(list){
+    var now = Date.now();
+    bosses = list.filter(function(b){ return Date.parse(b.s) <= now + 3600e3 && Date.parse(b.e) > now; });
+    var seen = {}; bosses = bosses.filter(function(b){ return seen[b.name] ? false : (seen[b.name] = 1); });
+    bosses.sort(function(a, b){ return ORDER.indexOf(a.tier) - ORDER.indexOf(b.tier); });
+    var html = "";
+    ORDER.forEach(function(t){
+      var g = bosses.map(function(b, i){ return [b, i]; }).filter(function(x){ return x[0].tier === t; });
+      if (g.length) html += '<optgroup label="'+esc(t)+'">' + g.map(function(x){ return '<option value="'+x[1]+'">'+esc(x[0].name)+'</option>'; }).join("") + '</optgroup>';
+    });
+    $("nfBoss").innerHTML = html + '<optgroup label="기타"><option value="x">직접 입력</option></optgroup>';
+    var d5 = bosses.findIndex(function(b){ return b.tier === "5성"; }); if (d5 >= 0) $("nfBoss").value = d5;
+    $("nfBoss").onchange();
+  }).catch(function(){ $("nfBoss").innerHTML = '<option value="x">기타 (직접 입력)</option>'; $("nfBoss").onchange(); });
+  $("nfBoss").onchange = function(){ $("nfBossCustom").hidden = $("nfBoss").value !== "x"; };
+  $("nfCap").innerHTML = [1,2,3,4,5,6,7,8,9,10].map(function(n){ return '<option'+(n===5?" selected":"")+'>'+n+'</option>'; }).join("");
+
+  // ── 방 만들기 ──
+  $("newBtn").onclick = function(){ if (needProfile()) return; $("newForm").hidden = false; $("newBtn").hidden = true; };
+  $("nfCancel").onclick = function(){ $("newForm").hidden = true; $("newBtn").hidden = false; };
+  $("newForm").onsubmit = function(e){
+    e.preventDefault(); $("nfErr").textContent = "";
+    var v = $("nfBoss").value, b = v === "x" ? { name: $("nfBossCustom").value.trim(), tier:"기타" } : bosses[+v];
+    if (!b || !b.name) { $("nfErr").textContent = "보스를 골라 주세요."; return; }
+    call("/rooms", { method:"POST", body:{ boss: b.tier + "|" + b.name, minutes: +$("nfMin").value, cap: +$("nfCap").value, note: $("nfNote").value } })
+      .then(function(r){ $("newForm").hidden = true; $("newBtn").hidden = false; location.hash = r.id; })
+      .catch(function(err){ $("nfErr").textContent = err.message; });
+  };
+
+  // ── 목록 ──
+  var bossLabel = function(s){ var p = String(s).split("|"); return p.length > 1 ? '<span class="tier '+tierCls(p[0])+'">'+esc(p[0])+'</span>'+esc(p[1]) : esc(s); };
+  var bossText = function(s){ var p = String(s).split("|"); return p[p.length-1]; };
+  var filter = ls("pogo-raid-filter") || "전체";
+  function loadRooms(){
+    return call("/rooms").then(function(r){
+      var tiers = {}; r.rooms.forEach(function(x){ tiers[String(x.boss).split("|")[0]] = 1; });
+      var chipT = ["전체"].concat(ORDER.concat(["기타"]).filter(function(t){ return tiers[t]; }));
+      if (chipT.indexOf(filter) < 0) filter = "전체";
+      $("chips").innerHTML = chipT.length > 2 ? chipT.map(function(t){ return '<button type="button" aria-pressed="'+(t===filter)+'" data-t="'+esc(t)+'">'+esc(t)+'</button>'; }).join("") : "";
+      Array.prototype.forEach.call($("chips").querySelectorAll("button"), function(b){ b.onclick = function(){ filter = b.dataset.t; ls("pogo-raid-filter", filter); loadRooms(); }; });
+      var shown = r.rooms.filter(function(x){ return filter === "전체" || String(x.boss).split("|")[0] === filter; });
+      var html = shown.map(function(x){
+        var full = x.n >= x.cap, st = x.status === "invited" ? "초대 진행 중" : full ? "자리 없음" : "참가 가능";
+        return '<button class="room card" data-id="'+esc(x.id)+'"><span class="b">'+bossLabel(x.boss)+'</span><span class="cnt">'+x.n+'/'+x.cap+'</span>'+
+          '<span class="meta">호스트 '+esc(x.host_name)+' · '+left(x.ends)+' · '+st+(x.note ? ' · '+esc(x.note) : '')+'</span></button>';
+      }).join("");
+      $("rooms").innerHTML = html || '<div class="empty card">지금 열린 방이 없어요. 레이드 중이라면 방을 열어 보세요!</div>';
+      Array.prototype.forEach.call($("rooms").querySelectorAll(".room"), function(b){ b.onclick = function(){ location.hash = b.dataset.id; }; });
+    }).catch(function(e){ $("rooms").innerHTML = '<div class="empty card">목록을 불러오지 못했어요 ('+esc(e.message)+')</div>'; });
+  }
+
+  // ── 방 상세 ──
+  var roomId = null, room = null;
+  function renderRoom(){
+    var r = room, c = $("roomCard"); if (!r) return;
+    var head = '<div class="row" style="justify-content:space-between"><a class="back" href="#" id="rcBack">← 목록</a><span class="muted">'+left(r.ends)+'</span></div>'+
+      '<h2 style="margin:6px 0 2px">'+bossLabel(r.boss)+'</h2><div class="muted">호스트 <b>'+esc(r.host.name)+'</b> · '+r.members.length+'/'+r.cap+'명'+(r.note ? ' · '+esc(r.note) : '')+'</div>';
+    var body = "";
+    var names = r.members.map(function(m){ return m.name; });
+    if (r.role === "host") {
+      var ready = r.members.filter(function(m){ return m.requested; }).length;
+      body += r.status === "invited" ? '<div class="banner ok" style="margin-top:12px">초대를 보냈어요. 레이드 화이팅!</div>' : "";
+      body += '<ol class="steps" style="margin-top:14px">'+
+        '<li class="'+(r.members.length ? "done" : "")+'"><b>참가자 기다리기</b><div class="muted">이 화면은 자동으로 새로고침돼요. '+(r.members.length ? r.members.length+'명 들어왔어요' : '아직 아무도 없어요')+'</div>'+
+          '<div class="members">'+(r.members.map(function(m){ return '<div class="mem"><div><div class="n">'+esc(m.name)+'</div><div class="s'+(m.requested?" ok":"")+'">'+(m.requested ? "친구 신청 보냄 ✓" : "친구 신청 전")+' · <span class="code">'+fmtCode(m.code)+'</span></div></div><button type="button" data-code="'+esc(m.code)+'">코드 복사</button></div>'; }).join("") || "")+'</div></li>'+
+        '<li><b>게임에서 친구 신청 수락</b><div class="muted">신청을 못 보낸 사람은 위 "코드 복사"로 직접 친구 추가해도 돼요. ('+ready+'/'+r.members.length+'명 신청 보냄)</div></li>'+
+        '<li><b>ID 모두 복사 → 초대</b><div class="muted">레이드 로비의 <b>프렌드 초대</b> 검색창에 붙여넣으면 한 번에 떠요.</div>'+
+          '<div class="copybox" style="margin-top:8px"><span class="v">'+(names.length ? esc(names.join(",")) : "참가자가 들어오면 여기에 떠요")+'</span></div>'+
+          '<button class="pri big" type="button" id="rcCopyAll" style="margin-top:8px"'+(names.length?"":" disabled")+'>ID 모두 복사</button></li>'+
+        '<li class="'+(r.status==="invited"?"done":"")+'"><b>초대했으면 알려 주기</b><div class="row" style="margin-top:8px"><button class="ok" type="button" id="rcInvite"'+(names.length?"":" disabled")+'>초대 보냈어요</button><button type="button" id="rcClose">방 닫기</button></div></li></ol>';
+    } else if (r.role === "member") {
+      var meM = r.members.filter(function(m){ return m.me; })[0] || {};
+      body += r.status === "invited" ? '<div class="banner ok" style="margin-top:12px">🎉 호스트가 초대를 보냈어요! 포켓몬고를 열고 초대를 수락하세요</div>'
+                                    : '<div class="banner wait" style="margin-top:12px">호스트가 초대를 준비 중이에요. 이 화면을 켜 두세요</div>';
+      body += '<ol class="steps" style="margin-top:14px">'+
+        '<li class="'+(meM.requested?"done":"")+'"><b>호스트에게 친구 신청</b><div class="muted">이미 친구라면 바로 체크하세요.</div>'+
+          '<div class="copybox" style="margin-top:8px"><span class="v code">'+fmtCode(r.host.code)+'</span><button type="button" id="rcHostCode">코드 복사</button></div>'+
+          '<label class="row" style="margin-top:8px;font-weight:700"><input type="checkbox" id="rcReq" style="width:20px;height:20px"'+(meM.requested?" checked":"")+'> 신청 보냈어요 (또는 이미 친구)</label></li>'+
+        '<li class="'+(r.status==="invited"?"done":"")+'"><b>초대 기다리기</b><div class="muted">같이 하는 사람: '+esc(names.join(", "))+'</div></li></ol>'+
+        '<div class="row end" style="margin-top:12px"><button type="button" id="rcLeave">나가기</button></div>';
+    } else {
+      var full = r.members.length >= r.cap;
+      body += '<div class="members" style="margin-top:12px">'+r.members.map(function(m){ return '<div class="mem"><span class="n">'+esc(m.name)+'</span></div>'; }).join("")+'</div>'+
+        (r.status !== "open" ? '<div class="banner wait">이미 초대가 끝난 방이에요</div>' : full ? '<div class="banner wait">자리가 다 찼어요</div>'
+          : '<button class="pri big" type="button" id="rcJoin" style="margin-top:10px">참가하기</button>');
+    }
+    c.innerHTML = head + body + '<div class="err" id="rcErr"></div>'; c.hidden = false;
+    var on = function(id, fn){ var el = $(id); if (el) el.onclick = fn; };
+    on("rcBack", function(e){ e.preventDefault(); location.hash = ""; });
+    on("rcCopyAll", function(){ copy(names.join(","), "ID " + names.length + "명 복사"); });
+    on("rcHostCode", function(){ copy(r.host.code, "친구코드 복사"); });
+    on("rcJoin", function(){ if (needProfile()) return; act("join"); });
+    on("rcLeave", function(){ act("leave").then(function(){ location.hash = ""; }); });
+    on("rcInvite", function(){ act("invite"); });
+    on("rcClose", function(){ if (confirm("방을 닫을까요?")) act("close").then(function(){ location.hash = ""; }); });
+    var req = $("rcReq"); if (req) req.onchange = function(){ act("requested", { value: req.checked }); };
+    Array.prototype.forEach.call(c.querySelectorAll("button[data-code]"), function(b){ b.onclick = function(){ copy(b.dataset.code, "친구코드 복사"); }; });
+  }
+  function act(a, body){
+    return call("/rooms/" + roomId + "/" + a, { method:"POST", body: body || {} }).then(function(r){ room = r; renderRoom(); return r; })
+      .catch(function(e){ var el = $("rcErr"); if (el) el.textContent = e.message; throw e; });
+  }
+  function loadRoom(){
+    if (!roomId) return Promise.resolve();
+    return call("/rooms/" + roomId).then(function(r){ room = r; renderRoom(); })
+      .catch(function(e){ $("roomCard").innerHTML = '<a class="back" href="#">← 목록</a><div class="empty">'+esc(e.message)+'</div>'; $("roomCard").hidden = false; });
+  }
+  function route(){
+    roomId = (location.hash || "").slice(1) || null;
+    if (!(me.name && me.code)) { $("listSec").hidden = true; $("roomCard").hidden = true; showProfile(true); return; }   // 프로필 저장 전엔 방 목록·방 상세 잠금
+    $("listSec").hidden = !!roomId; $("roomCard").hidden = !roomId;
+    if (roomId) { $("roomCard").innerHTML = '<div class="empty">불러오는 중…</div>'; loadRoom(); } else { room = null; loadRooms(); }
+    scrollTo(0, 0);
+  }
+  addEventListener("hashchange", route);
+  // 자동 새로고침: 방 4초, 목록 10초 (화면이 보일 때만)
+  var tick = 0;
+  setInterval(function(){ if (document.hidden || !(me.name && me.code)) return; tick++; if (roomId) loadRoom(); else if (tick % 3 === 0) loadRooms(); }, 4000);
+  document.addEventListener("visibilitychange", function(){ if (!document.hidden && me.name && me.code) { if (roomId) loadRoom(); else loadRooms(); } });
+
+  showProfile(false); route();
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function(){});
+})();
+</script>
+</body>
+</html>

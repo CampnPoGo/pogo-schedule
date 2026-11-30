@@ -1,5 +1,5 @@
 // 포고 일정표 서비스워커 — 페이지는 네트워크 우선(브라우저 HTTP 캐시도 건너뛰고 서버에 확인 → 배포 직후에도 최신), 이미지는 캐시 우선. 오프라인이면 마지막 저장본.
-const VERSION = "20261130114510";
+const VERSION = "20261130135650";
 const CACHE = "pogo-" + VERSION;
 const CORE = ["./", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
@@ -27,7 +27,7 @@ self.addEventListener("fetch", e => {
 });
 
 // ── 푸시 알림: 서버는 빈 push만 보내고, 내용은 /recent에서 가져와 표시 ──
-const PUSH_API = "";
+const PUSH_API = "https://pogo-api.campnpogo.workers.dev";
 async function shownIds() { const c = await caches.open("pogo-push-state"); const r = await c.match("shown"); return r ? r.json() : []; }
 async function saveShown(ids) { const c = await caches.open("pogo-push-state"); await c.put("shown", new Response(JSON.stringify(ids.slice(-50)))); }
 self.addEventListener("push", e => {
