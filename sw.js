@@ -1,5 +1,5 @@
 // 포고 일정표 서비스워커 — 페이지는 네트워크 우선(브라우저 HTTP 캐시도 건너뛰고 서버에 확인 → 배포 직후에도 최신), 이미지는 캐시 우선. 오프라인이면 마지막 저장본.
-const VERSION = "20261130144732";
+const VERSION = "20261130183135";
 const CACHE = "pogo-" + VERSION;
 const CORE = ["./", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
@@ -50,6 +50,7 @@ self.addEventListener("push", e => {
 });
 self.addEventListener("notificationclick", e => {
   e.notification.close();
+  if (self.navigator && navigator.clearAppBadge) navigator.clearAppBadge().catch(() => {});
   const target = new URL(e.notification.data && e.notification.data.url || "./", self.registration.scope).href;
   e.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then(ws => {
     for (const w of ws) if (w.url.startsWith(self.registration.scope)) { w.navigate(target); return w.focus(); }

@@ -445,6 +445,17 @@ button:disabled{opacity:.5;cursor:default}
 
   showProfile(false); route();
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function(){});
+  // 앱을 열면 알림 숫자(아이콘 배지)와 알림 센터에 남은 알림을 지움
+  (function(){
+    function clearNotices(){
+      try { if (navigator.clearAppBadge) navigator.clearAppBadge().catch(function(){}); } catch(e){}
+      if (!("serviceWorker" in navigator)) return;
+      navigator.serviceWorker.ready.then(function(r){ return r.getNotifications ? r.getNotifications() : []; })
+        .then(function(ns){ ns.forEach(function(n){ n.close(); }); }).catch(function(){});
+    }
+    clearNotices();
+    document.addEventListener("visibilitychange", function(){ if (!document.hidden) clearNotices(); });
+  })();
 })();
 </script>
 </body>
