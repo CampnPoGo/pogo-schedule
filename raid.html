@@ -70,6 +70,19 @@ button:disabled{opacity:.5;cursor:default}
 .t-1성,.t-3성{color:var(--fg);background:var(--soft)} .t-맥스배틀{color:#C2366B;background:#FBE5EE} .t-5성,.t-레이드데이{color:var(--legend);background:var(--legend-bg)} .t-메가,.t-슈퍼메가{color:var(--mega);background:var(--mega-bg)} .t-그림자{color:var(--shadow);background:var(--shadow-bg)} .t-기타{color:var(--muted);background:var(--soft)}
 .empty{color:var(--muted);text-align:center;padding:18px 8px}
 #ntBtn{white-space:nowrap;flex:none}
+.binfo{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:baseline;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:13.5px}
+.binfo>dt{color:var(--muted);font-weight:700;font-size:12.5px;white-space:nowrap}
+.binfo>dd{margin:0;display:flex;flex-wrap:wrap;gap:4px 5px;align-items:center;min-width:0}
+.binfo .cn{font-weight:700;line-height:1.5}
+.binfo .more{grid-column:1/-1;font-size:13px;color:var(--accent);text-decoration:none;font-weight:700}
+.tb{display:inline-block;font-size:11.5px;font-weight:700;padding:1px 7px;border-radius:6px;color:#fff;white-space:nowrap}
+.tb small{font-weight:600;opacity:.85;margin-left:3px;font-size:10.5px}
+.tb[data-t="노말"]{background:#9FA19F}.tb[data-t="불꽃"]{background:#E62829}.tb[data-t="물"]{background:#2980EF}
+.tb[data-t="풀"]{background:#3FA129}.tb[data-t="전기"]{background:#FAC000;color:#2B2620}.tb[data-t="얼음"]{background:#3DCEF3;color:#2B2620}
+.tb[data-t="격투"]{background:#FF8000}.tb[data-t="독"]{background:#9141CB}.tb[data-t="땅"]{background:#915121}
+.tb[data-t="비행"]{background:#81B9EF;color:#2B2620}.tb[data-t="에스퍼"]{background:#EF4179}.tb[data-t="벌레"]{background:#91A119}
+.tb[data-t="바위"]{background:#AFA981;color:#2B2620}.tb[data-t="고스트"]{background:#704170}.tb[data-t="드래곤"]{background:#5060E1}
+.tb[data-t="악"]{background:#624D4E}.tb[data-t="강철"]{background:#60A1B8}.tb[data-t="페어리"]{background:#EF70EF}
 .bhead h2{font-size:26px;margin:8px 0 2px}
 .nb button .rc.z{background:var(--soft);color:var(--muted)}
 #ntBtn.on{background:var(--ok-bg);border-color:var(--ok-bg);color:var(--ok)}
@@ -296,13 +309,25 @@ button:disabled{opacity:.5;cursor:default}
     $("nowList").innerHTML = html;
     Array.prototype.forEach.call($("nowList").querySelectorAll("button"), function(btn){ btn.onclick = function(){ location.hash = "b=" + encodeURIComponent(btn.dataset.n); }; });
   }
+  // 보스 약점·카운터 (bosses.json의 info — 일정표 보스 정보에서 만든 것)
+  function bossInfo(name){ var b = bosses.filter(function(x){ return x.name === name && x.info; })[0]; return b ? b.info : null; }
+  function infoHTML(name){
+    var i = bossInfo(name); if (!i) return "";
+    var tb = function(t, x){ return '<span class="tb" data-t="'+esc(t)+'">'+esc(t)+(x ? '<small>'+esc(x)+'</small>' : '')+'</span>'; };
+    return '<dl class="binfo">'+
+      '<dt>속성</dt><dd>'+i.types.map(function(t){ return tb(t); }).join("")+'</dd>'+
+      '<dt>약점</dt><dd>'+i.weak.map(function(w){ return tb(w[0], w[1]); }).join("")+'</dd>'+
+      (i.counters && i.counters.length ? '<dt>카운터</dt><dd class="cn">'+i.counters.map(function(c){ return '<span style="white-space:nowrap">'+esc(c)+'</span>'; }).join('<span class="muted">·</span>')+'</dd>' : '')+
+      (i.slug ? '<a class="more" href="./#'+esc(i.slug)+'">카운터 기술·자세한 정보는 일정표에서 ›</a>' : '')+
+    '</dl>';
+  }
   function renderBoss(){
     var name = bossView, b = bosses.filter(function(x){ return x.name === name; })[0];
     var r0 = lastRooms.filter(function(x){ return bossText(x.boss) === name; })[0];
     var tier = b ? b.tier : r0 ? String(r0.boss).split("|")[0] : "";
     $("bossHead").innerHTML = '<a class="back" href="#">← 지금 레이드 중</a>'+
       '<h2>'+(tier ? '<span class="tier '+tierCls(tier)+'">'+esc(tier)+'</span>' : '')+esc(name)+'</h2>'+
-      (b ? '<div class="muted">'+endLabel(Date.parse(b.e))+'</div>' : '');
+      (b ? '<div class="muted">'+endLabel(Date.parse(b.e))+'</div>' : '') + infoHTML(name);
     var shown = lastRooms.filter(function(x){ return bossText(x.boss) === name; });
     $("roomsTitle").textContent = "열린 방 " + shown.length;
     $("newBtn").textContent = "+ 이 보스로 방 만들기";
@@ -331,7 +356,7 @@ button:disabled{opacity:.5;cursor:default}
   function renderRoom(){
     var r = room, c = $("roomCard"); if (!r) return;
     var head = '<div class="row" style="justify-content:space-between"><a class="back" href="#b='+encodeURIComponent(bossText(r.boss))+'" id="rcBack">← '+esc(bossText(r.boss))+' 방 목록</a><span class="muted">'+left(r.ends)+'</span></div>'+
-      '<h2 style="margin:6px 0 2px">'+bossLabel(r.boss)+'</h2><div class="muted">호스트 <b>'+esc(r.host.name)+'</b> · '+r.members.length+'/'+r.cap+'명'+(r.note ? ' · '+esc(r.note) : '')+'</div>';
+      '<h2 style="margin:6px 0 2px">'+bossLabel(r.boss)+'</h2><div class="muted">호스트 <b>'+esc(r.host.name)+'</b> · '+r.members.length+'/'+r.cap+'명'+(r.note ? ' · '+esc(r.note) : '')+'</div>' + infoHTML(bossText(r.boss));
     var body = "";
     var names = r.members.map(function(m){ return m.name; });
     if (r.role === "host") {

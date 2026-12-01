@@ -1,5 +1,5 @@
 // 포고 일정표 서비스워커 — 페이지는 네트워크 우선(브라우저 HTTP 캐시도 건너뛰고 서버에 확인 → 배포 직후에도 최신), 이미지는 캐시 우선. 오프라인이면 마지막 저장본.
-const VERSION = "20261130183135";
+const VERSION = "20261201144953";
 const CACHE = "pogo-" + VERSION;
 const CORE = ["./", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
@@ -33,7 +33,7 @@ async function saveShown(ids) { const c = await caches.open("pogo-push-state"); 
 self.addEventListener("push", e => {
   e.waitUntil((async () => {
     let items = [], inbox = [];
-    try { items = (await (await fetch(PUSH_API + "/recent", { cache: "no-store" })).json()).items || []; } catch (_) {}
+    // 일정 알림(/recent)은 끔 — 레이드 방 알림(inbox)만 표시
     try {   // 레이드 방 알림(새 방·참가 신청·초대): 기기 인증으로 내 inbox를 가져옴
       const d = await (await (await caches.open("pogo-push-state")).match("device")).json();
       inbox = (await (await fetch(PUSH_API + "/inbox", { cache: "no-store", headers: { "x-dev": d.dev, "x-secret": d.secret } })).json()).items || [];
