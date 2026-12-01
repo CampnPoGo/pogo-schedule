@@ -369,7 +369,8 @@ button:disabled{opacity:.5;cursor:default}
         '<li><b>ID 모두 복사 → 초대</b><div class="muted">레이드 로비의 <b>프렌드 초대</b> 검색창에 붙여넣으면 한 번에 떠요.</div>'+
           '<div class="copybox" style="margin-top:8px"><span class="v">'+(names.length ? esc(names.join(",")) : "참가자가 들어오면 여기에 떠요")+'</span></div>'+
           '<button class="pri big" type="button" id="rcCopyAll" style="margin-top:8px"'+(names.length?"":" disabled")+'>ID 모두 복사</button></li>'+
-        '<li class="'+(r.status==="invited"?"done":"")+'"><b>초대했으면 알려 주기</b><div class="row" style="margin-top:8px"><button class="ok" type="button" id="rcInvite"'+(names.length?"":" disabled")+'>초대 보냈어요</button><button type="button" id="rcClose">방 닫기</button></div></li></ol>';
+        '<li class="'+(r.status==="invited"?"done":"")+'"><b>초대했으면 알려 주기</b><div class="row" style="margin-top:8px"><button class="ok" type="button" id="rcInvite"'+(names.length&&r.status!=="invited"?"":" disabled")+'>'+(r.status==="invited"?"✓ 초대 보냄":"초대 보냈어요")+'</button><button type="button" id="rcClose">방 닫기</button></div>'+
+          (r.status==="invited" ? '<div class="banner ok" style="margin-top:10px">참가자 '+names.length+'명에게 "초대가 왔어요" 알림을 보냈어요. 레이드 끝나면 방을 닫아 주세요</div>' : '')+'</li></ol>';
     } else if (r.role === "member") {
       var meM = r.members.filter(function(m){ return m.me; })[0] || {};
       body += r.status === "invited" ? '<div class="banner ok" style="margin-top:12px">🎉 호스트가 초대를 보냈어요! 포켓몬고를 열고 초대를 수락하세요</div>'
@@ -393,7 +394,7 @@ button:disabled{opacity:.5;cursor:default}
     on("rcHostCode", function(){ copy(r.host.code, "친구코드 복사"); });
     on("rcJoin", function(){ if (needProfile()) return; act("join"); });
     on("rcLeave", function(){ act("leave").then(function(){ location.hash = ""; }); });
-    on("rcInvite", function(){ act("invite"); });
+    on("rcInvite", function(){ var b = $("rcInvite"); b.disabled = true; b.textContent = "보내는 중…"; act("invite").then(function(){ toast("참가자에게 초대 알림을 보냈어요"); }, function(){ b.disabled = false; b.textContent = "초대 보냈어요"; }); });
     on("rcClose", function(){ if (confirm("방을 닫을까요?")) act("close").then(function(){ location.hash = ""; }); });
     var req = $("rcReq"); if (req) req.onchange = function(){ act("requested", { value: req.checked }); };
     Array.prototype.forEach.call(c.querySelectorAll("button[data-code]"), function(b){ b.onclick = function(){ copy(b.dataset.code, "친구코드 복사"); }; });
