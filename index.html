@@ -130,6 +130,13 @@ h2{font-family:var(--f-display);font-weight:400;font-size:24px;margin:0;text-wra
 .day{display:grid;grid-template-columns:78px 1fr;gap:14px;padding:14px 0;border-top:1px solid var(--line)}
 .day:first-child{border-top:0}
 .day.past{opacity:.45}
+.pt{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:12.5px;color:var(--muted);background:none;border:0;padding:2px 0;cursor:pointer}
+.pt .sw{width:30px;height:18px;border-radius:999px;background:var(--line);position:relative;transition:background .15s}
+.pt .sw::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .15s}
+.pt[aria-pressed="true"] .sw{background:var(--accent)}
+.pt[aria-pressed="true"] .sw::after{left:14px}
+.pt:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+body:not(.show-past) .week.past,body:not(.show-past) .sb-row.past,body:not(.show-past) .day.past,body:not(.show-past) .day .it.ended{display:none}
 .day.today .dd{color:var(--accent)}
 .dd{display:flex;flex-direction:column;line-height:1.15}
 .dd .md{font-family:var(--f-num);font-size:18px}
@@ -293,13 +300,13 @@ dialog#boss::backdrop{background:rgba(20,16,10,.55)}
   </section>
 
   <section class="sec" id="sec-raid">
-    <div class="sec-head"><h2>레이드 로테이션</h2><span class="hint">매주 수 06:00 교체 → 다음 주 화 22:00 종료</span></div>
+    <div class="sec-head"><h2>레이드 로테이션</h2><span class="hint">매주 수 06:00 교체 → 다음 주 화 22:00 종료</span><button type="button" class="pt" aria-pressed="false"><span class="sw"></span>지난 일정 보기</button></div>
     <div class="shadow-band" id="shadowBand"></div>
     <div class="weeks" id="weeks"></div>
   </section>
 
   <section class="sec" id="sec-agenda">
-    <div class="sec-head"><h2>날짜별 일정</h2><span class="hint">지난 일정은 흐리게 보여요</span></div>
+    <div class="sec-head"><h2>날짜별 일정</h2><button type="button" class="pt" aria-pressed="false"><span class="sw"></span>지난 일정 보기</button></div>
     <div class="ag-bar">
       <div class="filters" id="filters" role="group" aria-label="종류별 보기"></div>
       <div class="seg" id="viewSeg" role="group" aria-label="보기 방식">
@@ -327,7 +334,7 @@ dialog#boss::backdrop{background:rgba(20,16,10,.55)}
 <dialog id="boss" aria-labelledby="bmName"><div class="bm" id="bmBody"></div></dialog>
 
 <script>
-const UPDATED = "2026-12-17";
+const UPDATED = "2026-12-18";
 const T = s => new Date(s + "+09:00");
 
 // 주간 로테이션 (수 06:00 ~ 다음 주 화 22:00)
@@ -374,6 +381,7 @@ const EVENTS = [
   { k:"legend", hl:true, info:"clone-day", boss:"armored-mewtwo", bn:"아머드 뮤츠", nopush:true, name:"클론 스페셜 레이드 데이 · 아머드 뮤츠", s:"2026-12-19T14:00", e:"2026-12-19T17:00", note:"06:00~14:00 · 17:00~21:00엔 복제 포켓몬 레이드 (별1·별3) · 이로치 없음" },
   { k:"event", hl:true, info:"fossil-museum", boss:"mega-aerodactyl", nopush:true, name:"포켓몬 화석 박물관 in 광주 (국립광주과학관)", s:"2026-12-18T09:00", e:"2027-08-31T18:00", note:"매일 09:00~18:00 · 과학관 일대 한정 · 발굴 피카츄 국내 첫 등장 · 메가프테라 레이드 · 리모트 패스 불가" },
   { k:"max", hl:true, info:"inteleon-day", boss:"gmax-inteleon", nopush:true, name:"거다이맥스 인텔리레온 맥스배틀 데이 재진행 (일부 지역)", s:"2027-01-17T14:00", e:"2027-01-17T17:00", note:"12/5에 파워스폿이 지도에서 사라졌던 지역만 · 대상 지역 · 시간은 공식 블로그 발표 대기 (시간은 지난번 기준 14~17시로 표시)" },
+  { k:"mega", hl:true, mt:["얼음","고스트"], info:"froslass-day", boss:"mega-froslass", name:"메가눈여아 슈퍼 메가 레이드 데이", s:"2027-01-09T14:00", e:"2027-01-09T17:00", note:"포켓몬고 첫 등장 · 전용 기술 웨더볼+ · ✨ 이로치 확률 증가" },
   { k:"max", hl:true, name:"맥스배틀 데이", s:"2027-01-23T14:00", e:"2027-01-23T17:00", note:"보스 미발표 · 발표되면 상세 추가 · 같은 날 포켓익사이팅 마닐라(1/23~24)" },
   { k:"event", hl:true, nopush:true, name:"포케익사이팅 마닐라 (필리핀)", s:"2027-01-23T00:00", e:"2027-01-24T23:59", note:"SM 몰 오브 아시아 주변 · 세부 시간·내용 공식 발표 대기 · 앞선 도시처럼 거다이맥스 리자몽·이상해꽃·거북왕 원격 참여 예상 (미확정)" },
   { k:"cd", hl:true, name:"1월 커뮤니티데이(복각) · 나무지기", s:"2027-01-02T14:00", e:"2027-01-02T17:00", note:"한정기 진화 · 루어모듈 보너스 14:00~21:00 · ✨ 이로치 · 스페셜 배경",
@@ -444,7 +452,7 @@ function renderWeeks(){
   const now = new Date();
   document.getElementById("shadowBand").innerHTML = SHADOW.map(s => {
     const S=T(s.s), E=T(s.e), past = E < now;
-    return `<div class="sb-row" style="${past?'opacity:.5':''}"><span>${pill("shadow")} <span class="nm">${bossName(s.name, s.key)}</span>${s.note?` <small class="hint">${esc(s.note)}</small>`:""}</span><span class="hint num">${md(S)} ~ ${md(E)}</span></div>`;
+    return `<div class="sb-row ${past?'past':''}" style="${past?'opacity:.5':''}"><span>${pill("shadow")} <span class="nm">${bossName(s.name, s.key)}</span>${s.note?` <small class="hint">${esc(s.note)}</small>`:""}</span><span class="hint num">${md(S)} ~ ${md(E)}</span></div>`;
   }).join("");
   document.getElementById("weeks").innerHTML = WEEKS.map(w => {
     const S=T(w.s), E=T(w.e), cur = S<=now && now<E, past = E<now;
@@ -678,6 +686,25 @@ const BOSS = {
       ["에레키블","electivire",["전기"],"전기쇼크 + 와일드볼트"] ],
     cnote:"슈퍼 메가 레이드는 <b>메가가 꼭 한 마리 필요</b>해서 1~5위를 메가로 채웠어요. 메가메타그로스 메가 레이드는 <b>11/30(월) 20:00부터</b>라 이번 메가픽시 데이 전에는 에너지를 모을 수 없어요. 예전에 메가진화시켜 둔 분만 쓰시고, 없으면 2위부터 보세요. "+MV_NOTE },
 
+  "mega-froslass": { name:"메가눈여아", tag:"슈퍼 메가 레이드 데이", period:"1/9(토) 14:00 ~ 17:00", sub:"포켓몬고 첫 등장 · 잡히는 건 일반 눈여아(메가레벨 1단계) · ✨ 이로치 확률 증가", types:["얼음","고스트"],
+    weak:[["불꽃","×1.6"],["바위","×1.6"],["고스트","×1.6"],["강철","×1.6"],["악","×1.6"]],
+    res:[["노말","×0.39"],["격투","×0.39"],["독","×0.625"],["벌레","×0.625"],["얼음","×0.625"]],
+    forms:[{ sprite:"froslass-mega", stats:[289,194,172], statNote:"메가 스탯은 원작 능력치로 계산한 예상치",
+      grad:[["얼음 딜러","눈싸라기 + 눈사태",""],["고스트 딜러","병상첨병 + 섀도볼",""],["메가진화 시","웨더볼+(얼음) 추가","레이드 위력 125 · 메가 전용"]],
+      note:"고스트 타입이라 <b>노말·격투가 거의 안 통해요</b>. 얼음 보스라고 격투 포켓몬을 데려가면 안 돼요. 섀도볼·깨물어부수기를 써서 에스퍼·고스트 포켓몬은 세게 맞아요." }],
+    counters:[
+      ["메가마기라스","tyranitar-mega",["바위","악"],"물기 + 세차게휘두르기"],
+      ["메가마폭시","delphox-mega",["불꽃","에스퍼"],"회오리불꽃 + 매지컬플레임+ · 딜 1등, 두 방이면 쓰러져요"],
+      ["메가헬가","houndoom-mega",["악","불꽃"],"바크아웃 + 악의파동+"],
+      ["메가번치코","blaziken-mega",["불꽃","격투"],"회오리불꽃 + 오버히트"],
+      ["메가리자몽Y","charizard-mega-y",["불꽃","비행"],"회오리불꽃 + 블라스트번* (없으면 오버히트)"],
+      ["메가샹델라","chandelure-mega",["고스트","불꽃"],"회오리불꽃 + 괴상한바람+"],
+      ["검왕 (자시안 크라운소드)","zacian-crowned",["페어리","강철"],"메탈클로 + 거수참"],
+      ["방패왕 (자마젠타 크라운실드)","zamazenta-crowned",["격투","강철"],"메탈클로 + 거수탄*"],
+      ["그림자 마기라스 (일반도 OK)","tyranitar",["바위","악"],"물기 + 세차게휘두르기"],
+      ["대도각참","kingambit",["악","강철"],"바크아웃 + 도각참* (없으면 속임수)"] ],
+    cnote:"슈퍼 메가 레이드는 <b>메가가 꼭 한 마리 필요</b>해서 1~6위를 메가로 채웠어요. 메가마기라스·메가헬가는 고스트·악 기술을 반감해서 가장 오래 버텨요. 메가팬텀은 한 방에 쓰러질 수 있어서 뺐어요. "+MV_NOTE },
+
   "armored-mewtwo": { name:"아머드 뮤츠", tag:"클론 스페셜 레이드 데이 · 전설", period:"12/19(토) 14:00 ~ 17:00", sub:"이로치 없음 · 잡으면 사이코브레이크를 배우고 있어요", types:["에스퍼"],
     weak:[["벌레","×1.6"],["고스트","×1.6"],["악","×1.6"]], res:[["격투","×0.625"],["에스퍼","×0.625"]],
     forms:[{ sprite:"mewtwo-armored", stats:[182,278,214],
@@ -865,6 +892,23 @@ const INFO = {
     tips:["한 판에 메가에너지 평균 400개 정도라 20판쯤 돌면 슈퍼 맥스까지 가요.",
           "메가메타그로스 메가 레이드는 11/30(월) 20:00부터라 이번엔 미리 모을 수 없어요. 황혼의 소원 메가 레이드(~11/30)에서 메가독침붕·메가썬더볼트 에너지를 모아두면 실드 깨기에 쓸 수 있어요.",
           "단톡방에서 미리 8명 정도 모으세요."] },
+
+  "froslass-day": { name:"메가눈여아 슈퍼 메가 레이드 데이", tag:"레이드 데이", period:"1/9(토) 14:00 ~ 17:00", boss:"mega-froslass",
+    secs:[
+      ["보너스", ["리모트 레이드 하루 20회: 1/9 09:00 ~ 1/10 13:00", "체육관 포토디스크로 무료 레이드패스 최대 6개",
+                  "잡은 눈여아는 <b>메가레벨 1단계</b> 달성 상태", "슈퍼 메가 레이드에서 이로치 눈여아 확률 증가"]],
+      ["무료 시간제한 리서치", ["프리미엄 배틀패스 + 헬가 만남"]],
+      ["이벤트 티켓 $4.99", ["포토디스크 레이드패스 최대 <b>14개</b>", "레이드 이상한사탕XL 확률 증가",
+                  "슈퍼 메가 레이드 XP 5,000 · 별의모래 5,000 추가", "적용 14:00 ~ 17:00 · 게임 내 숍 17:00까지 구매 · 그레이트 프렌드 이상에게 선물 가능 · 포켓코인으로는 못 사요",
+                  "웹스토어 하이퍼 티켓 박스($4.99)는 프리미엄 배틀패스 1개가 더 들어 있어요"]],
+      ["글로벌 챌린지", ["1/9 10:00 ~ 1/10 13:00, 전 세계 레이드 완료 수로 보너스 해금",
+                  "1/12 05:00 ~ 1/25 05:00: 웨더볼+ 위력 강화(GO배틀리그 제외) · 슈퍼 맥스 메가눈여아 CP 강화"]],
+      ["슈퍼 메가 레이드는 이게 달라요", ["특정 체육관에서만 열려요 (공식 맵 pokemongo.com/map)",
+                  "보스가 실드를 쳐요. 메가진화 포켓몬 공격으로만 깨지고, 한 사람당 실드 1개",
+                  "그래서 <b>참가자 모두 메가 1마리</b>가 필요해요"]] ],
+    tips:["한 판에 메가에너지 평균 400개 정도라 20판쯤 돌면 슈퍼 맥스까지 가요.",
+          "레이드패스가 넉넉하지 않다면 12/23~29 메가얼음귀신(판당 약 200개, 40판)은 건너뛰고 메가눈여아에 집중하세요. 얼음·고스트 두 타입 모두 사탕 보너스가 붙어요.",
+          "격투 포켓몬은 안 통해요. 불꽃·악 딜러를 챙기세요."] },
 
   "tropical-paradise": { name:"열대낙원", tag:"이벤트", period:"12/1(화) 10:00 ~ 12/7(월) 20:00", boss:"mega-slowbro",
     secs:[
@@ -1136,7 +1180,18 @@ window.addEventListener("hashchange", fromHash);
 
 document.getElementById("updated").textContent = `${+UPDATED.slice(5,7)}/${+UPDATED.slice(8)} 업데이트`;
 function renderAll(){ renderNow(); renderWeeks(); renderAgenda(); }
-renderFilters(); renderSeg(); renderAll(); markGnb(); fromHash();
+// 지난 일정 보기 토글: 기본 꺼짐(지난 일정 숨김). 두 곳 버튼이 같은 설정을 공유, 기기에 저장
+let showPast = false;
+try { showPast = localStorage.getItem("pogo-showpast") === "1"; } catch(e) {}
+function renderShowPast(){
+  document.body.classList.toggle("show-past", showPast);
+  document.querySelectorAll(".pt").forEach(b => b.setAttribute("aria-pressed", showPast));
+}
+document.querySelectorAll(".pt").forEach(b => b.addEventListener("click", () => {
+  showPast = !showPast; try { localStorage.setItem("pogo-showpast", showPast ? "1" : "0"); } catch(e) {}
+  renderShowPast();
+}));
+renderShowPast(); renderFilters(); renderSeg(); renderAll(); markGnb(); fromHash();
 setInterval(renderAll, 60000);
 </script>
 <script>
